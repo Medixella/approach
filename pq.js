@@ -8,13 +8,12 @@ function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 var L='ABCDE';
 var GROUPS={1:{n:'Paper 1',sub:'Respiratory, GIT and liver, poisoning, critical care, geriatrics, genetics'},
-            2:{n:'Paper 2',sub:'Haematology, oncology, rheumatology, infectious diseases, endocrine'},
-            3:{n:'Other systems',sub:'Cardiology, neurology, kidney, psychiatry and more (not in the TOS list, but taught in your study guide)'}};
+            2:{n:'Paper 2',sub:'Haematology, oncology, rheumatology, infectious diseases, endocrine'}};
 var LEVELS=['Easy','Medium','Hard'];
 var ST={view:'home',g:0,sys:'',lvl:'',show:'all',shuf:false,list:[],i:0,sess:null};
 var root=null, onExit=null;
 
-function data(){ return window.PQ_DATA||[]; }
+function data(){ return (window.PQ_DATA||[]).filter(function(q){ return q.p===1||q.p===2; }); }
 function byId(id){ var d=data(); for(var i=0;i<d.length;i++) if(d[i].id===id) return d[i]; return null; }
 function stats(rows){
   var a=0,c=0; rows.forEach(function(q){ var r=S.a[q.id]; if(r){ a++; if(r.ok) c++; } }); return {n:rows.length,a:a,c:c};
@@ -54,7 +53,7 @@ var css=''+
 '.pq .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px;color:var(--muted)}'+
 '.pq .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-weight:700;font-size:11px;background:var(--accent-soft);color:var(--accent)}'+
 '.pq .tag.Easy{background:var(--green-soft);color:var(--green)}.pq .tag.Medium{background:var(--amber-soft);color:var(--amber)}.pq .tag.Hard{background:var(--red-soft);color:var(--red)}'+
-'.pq .tag.trap{background:var(--red-soft);color:var(--red)}'+
+'.pq .tag.mx{background:#e8eefc;color:#1e3a8a}.pq .tag.trap{background:var(--red-soft);color:var(--red)}'+
 '.pq .case{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14.5px}'+
 '.pq .case b.t{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}'+
 '.pq .case.new{border-inline-start-color:var(--amber)} .pq .case.new b.t{color:var(--amber)}'+
@@ -119,7 +118,7 @@ function vHome(){
   h+='<h2>LUMHS Practice Question Bank</h2><p class="lead">Extra Medicine practice for the final year exam: easy, medium and hard questions, case-based questions and questions that mix subjects. Every question explains why the right answer is right and why each wrong option is wrong.</p>';
   h+='<div class="tiles"><div class="tile"><b>'+s.n+'</b><small>questions</small></div><div class="tile"><b>'+s.a+'</b><small>answered</small></div><div class="tile"><b>'+(s.a?Math.round(s.c/s.a*100):0)+'%</b><small>correct</small></div><div class="tile"><b>'+fl+'</b><small>flagged</small></div></div>';
   h+='<div class="big">';
-  [1,2,3].forEach(function(g){ var r=inGroup(g), x=stats(r); h+='<button class="gcard" data-g="'+g+'"><div><b>'+GROUPS[g].n+'</b><span>'+esc(GROUPS[g].sub)+'</span><em>'+r.length+' questions &middot; '+x.a+' answered</em></div><i>&rsaquo;</i></button>'; });
+  [1,2].forEach(function(g){ var r=inGroup(g), x=stats(r); h+='<button class="gcard" data-g="'+g+'"><div><b>'+GROUPS[g].n+'</b><span>'+esc(GROUPS[g].sub)+'</span><em>'+r.length+' questions &middot; '+x.a+' answered</em></div><i>&rsaquo;</i></button>'; });
   h+='</div>';
   h+='<div class="row2"><button class="ghost" data-l="flag">&#9873; Flagged ('+fl+')</button><button class="ghost" data-l="save">&#9733; Saved ('+sv+')</button><button class="ghost" data-l="note">&#9998; My notes ('+Object.keys(S.n).filter(function(k){return S.n[k];}).length+')</button><button class="ghost" data-l="wrong">Redo my mistakes ('+wr+')</button></div>';
   h+='<p class="note">Your answers, flags, saved questions and notes are kept on this device only. They work offline.</p></div>';
@@ -157,7 +156,7 @@ function vQ(){
   var shown=(sel!==null&&sel!==undefined);
   var h='<div class="pq">'+backBtn('Stop',function(){},'pqStop');
   h+='<div class="prog"><i style="width:'+Math.round((ST.i+1)/ST.list.length*100)+'%"></i></div>';
-  h+='<div class="meta"><b>Question '+(ST.i+1)+' of '+ST.list.length+'</b><span class="tag '+q.l+'">'+q.l+'</span>'+(q.tr?'<span class="tag trap">Trap question</span>':'')+'<span>'+esc(q.s)+'</span></div>';
+  h+='<div class="meta"><b>Question '+(ST.i+1)+' of '+ST.list.length+'</b><span class="tag '+q.l+'">'+q.l+'</span>'+(q.tr?'<span class="tag trap">Trap question</span>':'')+'<span>'+esc(q.s)+'</span>'+(q.mx?'<span class="tag mx">Mixed: '+esc(q.mx)+'</span>':'')+'</div>';
   if(q.cx){ h+='<div class="case"><b class="t">Case'+(q.ct?': '+esc(q.ct):'')+'</b>'+esc(q.cx)+'</div>'; }
   if(q.ni){ h+='<div class="case new"><b class="t">New information</b>'+esc(q.ni)+'</div>'; }
   h+='<div class="stem">'+esc(q.st)+'</div>';
