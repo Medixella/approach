@@ -1,6 +1,6 @@
 // Medixella Clinical Approach: works offline after the first visit
-const V='approach-202612162200';
-const FILES=['./','index.html','pq.js','pq-data.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const V='approach-202612291800';
+const FILES=['./','index.html','pq.js','pq-data.js','mock.js','mock/medicine-1-mock-01.html','mock/medicine-1-mock-01.json','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('approach-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

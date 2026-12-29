@@ -400,6 +400,8 @@ ul.keyl li{margin-bottom:6px}
 .lcard{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:220px;text-align:start;border:0;border-radius:22px;padding:24px 22px;cursor:pointer;color:#fff;font-family:var(--f-body);box-shadow:0 6px 20px rgba(15,42,63,.18)}
 .lcard.a{background:linear-gradient(145deg,#0f2a3f,#14506b)}
 .lcard.b{background:linear-gradient(145deg,#0b6f66,#0b8f82)}
+.lcard.c{background:linear-gradient(145deg,#4a2f7a,#6b46a8)}
+.lcard.c small{color:#e6dbff}
 .lcard small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#7cf0e0;display:block}
 .lcard.b small{color:#d6fbf5}
 .lcard b{font-family:var(--f-head);font-size:25px;line-height:1.2;display:block;margin:6px 0}
@@ -428,6 +430,7 @@ ul.keyl li{margin-bottom:6px}
 </footer></div>
 <script src="pq-data.js"></script>
 <script src="pq.js"></script>
+<script src="mock.js"></script>
 <script>
 var CASES=[], DIS=[], NEWS=[];
 CASES.push({
@@ -2657,6 +2660,7 @@ CASES.push({
 });
 
 NEWS.push(
+{id:'a7',d:'29 Dec 2026',t:'LUMHS Mock Tests and Flagged questions',b:'A new LUMHS Mock Tests card is on the main menu, with Medicine, Surgery, Paediatrics, Obstetrics and Gynaecology. Medicine I Mock 01 (100 questions, 2 hours) is ready, and at the end it shows your weak systems, question types and topics to revise. Flag any question and find it later under Flagged questions, by subject and system. The Practice Bank flagged list is now grouped by paper and system too.',go:'mock'},
 {id:'a6',d:'24 Nov 2026',t:'62 more disease pages',b:'Every disease in GIT, hepatology, infectious diseases, respiratory, haematology and poisoning now has its own page. Use the system buttons on the “By disease” list to filter.',go:'dis'},
 {id:'a5',d:'24 Nov 2026',t:'Search by disease',b:'The home page now has two modes. Choose “By disease” to study one disease from start to finish: how it presents, the signs that separate it from look-alikes, history, examination, tests, diagnosis and treatment. 30 pages are ready, ranked by how often LUMHS papers ask them.',go:'dis'},
 {id:'a4',d:'24 Nov 2026',t:'Disease and complaint pages are linked',b:'Every disease page lists the complaints a patient comes with, and the differentials on a complaint page now have an “Open disease page” button.',go:'dis'},
@@ -4637,7 +4641,7 @@ Object.assign(FA_UI,{'All':'همه','Respiratory':'تنفسی','GIT':'گوارش
   }
   function rerender(){
     var y=window.scrollY||0;
-    if(mode==='case'&&cur) openCase(cur.id,tab,false); else if(mode==='dis'&&curD) openDisease(curD.id,dtab,false); else if(mode==='guide') openGuide(gtab,false); else if(mode==='landing') landing(); else if(mode==='pq'){ if(window.PQApp) window.PQApp.rerender(); } else home();
+    if(mode==='case'&&cur) openCase(cur.id,tab,false); else if(mode==='dis'&&curD) openDisease(curD.id,dtab,false); else if(mode==='guide') openGuide(gtab,false); else if(mode==='landing') landing(); else if(mode==='pq'){ if(window.PQApp) window.PQApp.rerender(); } else if(mode==='mock'){ if(window.MockApp) window.MockApp.rerender(); } else home();
     try{ window.scrollTo(0,y); }catch(e){}
   }
   function ans(h,tag){ tag=tag||'span'; return '<'+tag+' class="ans">'+h+'</'+tag+'>'; }
@@ -4650,15 +4654,22 @@ Object.assign(FA_UI,{'All':'همه','Respiratory':'تنفسی','GIT':'گوارش
   }
   function landing(){
     cur=null; mode='landing'; chrome('menu'); ttl.textContent='Medixella'; navzone.innerHTML=''; document.title='Medixella';
-    var nq=(window.PQApp&&window.PQApp.count())||0;
+    var nq=(window.PQApp&&window.PQApp.count())||0, nm=(window.MockApp&&window.MockApp.count())||0;
     app.innerHTML='<div class="land"><h2>What do you want to do today?</h2><p class="lead">Choose one. You can come back to this menu any time.</p><div class="two">'+
       '<button class="lcard a" id="lcA"><div><small>Learn</small><b>Clinical Approach</b><span>How to approach a patient: history, examination, differential diagnosis and next steps, with disease pages.</span></div><em>Open <i style="font-style:normal">&rsaquo;</i></em></button>'+
       '<button class="lcard b" id="lcB"><div><small>Practise</small><b>LUMHS Practice Question Bank</b><span>Extra Medicine questions for Paper 1 and Paper 2: easy, medium and hard, with full explanations.</span></div><em>'+nq+' questions <i style="font-style:normal">&rsaquo;</i></em></button>'+
+      '<button class="lcard c" id="lcC"><div><small>Test yourself</small><b>LUMHS Mock Tests</b><span>Full timed mock papers for Medicine, Surgery, Paediatrics, Obstetrics and Gynaecology.</span></div><em>'+nm+' mock'+(nm===1?'':'s')+' <i style="font-style:normal">&rsaquo;</i></em></button>'+
       '</div></div>';
     document.getElementById('lcA').addEventListener('click',function(){ home(); });
     document.getElementById('lcB').addEventListener('click',function(){ openPQ(); });
+    document.getElementById('lcC').addEventListener('click',function(){ openMock(); });
     try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
     window.scrollTo(0,0);
+  }
+  function openMock(sid){
+    cur=null; mode='mock'; chrome('menu'); navzone.innerHTML='';
+    if(window.MockApp) window.MockApp.open(app,function(){ landing(); },sid);
+    else app.innerHTML='<p class="note">The mock tests could not load. Check your connection and refresh.</p>';
   }
   function openPQ(){
     cur=null; mode='pq'; chrome('menu'); ttl.textContent='LUMHS Practice Question Bank'; navzone.innerHTML=''; document.title='LUMHS Practice Question Bank · Medixella';
@@ -5083,7 +5094,7 @@ Object.assign(FA_UI,{'All':'همه','Respiratory':'تنفسی','GIT':'گوارش
   function newsOpen(){
     var ov=document.getElementById('newsOv'), un=unreadNews().map(function(n){ return n.id; });
     document.getElementById('newsList').innerHTML=NEWS.map(function(n){ return '<button class="ni'+(un.indexOf(n.id)>=0?' new':'')+'" data-go="'+n.go+'"><small>'+esc(n.d)+(un.indexOf(n.id)>=0?' &middot; New':'')+'</small><b>'+esc(n.t)+'</b><span>'+esc(n.b)+'</span></button>'; }).join('');
-    document.querySelectorAll('#newsList .ni').forEach(function(b){ b.addEventListener('click',function(){ var g=b.getAttribute('data-go'); newsClose(); if(g==='dis'){ hm='dis'; try{ localStorage.setItem(HMKEY,'dis'); }catch(e){} home(); } else if(g==='home'){ home(); } }); });
+    document.querySelectorAll('#newsList .ni').forEach(function(b){ b.addEventListener('click',function(){ var g=b.getAttribute('data-go'); newsClose(); if(g==='dis'){ hm='dis'; try{ localStorage.setItem(HMKEY,'dis'); }catch(e){} home(); } else if(g==='home'){ home(); } else if(g==='mock'){ openMock(); } }); });
     ov.hidden=false; document.getElementById('bellBtn').setAttribute('aria-expanded','true'); fin(ov);
     nseen=NEWS.map(function(n){ return n.id; }); try{ localStorage.setItem(NSK,JSON.stringify(nseen)); }catch(e){} bellDot();
   }
@@ -5271,8 +5282,8 @@ Object.assign(FA_UI,{'All':'همه','Respiratory':'تنفسی','GIT':'گوارش
   applyStatic();
   document.getElementById('brandHome').addEventListener('click',function(e){ e.preventDefault(); landing(); });
   var hs=(location.hash||'').replace('#','');
-  if(hs==='guide') openGuide('write',false); else if(hs.indexOf('dis-')===0 && disById(hs.slice(4))) openDisease(hs.slice(4),'over',false); else if(hs && CASES.some(function(c){return c.id===hs})) openCase(hs,'start',false); else if(hs==='pq') openPQ(); else landing();
-  window.addEventListener('hashchange',function(){ var x=(location.hash||'').replace('#',''); if(x==='pq'){ openPQ(); return; } if(x==='guide'){ openGuide('write',false); return; } if(x.indexOf('dis-')===0 && disById(x.slice(4))){ openDisease(x.slice(4),'over',false); return; } if(x && CASES.some(function(c){return c.id===x})) openCase(x,'start',false); });
+  if(hs==='guide') openGuide('write',false); else if(hs.indexOf('dis-')===0 && disById(hs.slice(4))) openDisease(hs.slice(4),'over',false); else if(hs && CASES.some(function(c){return c.id===hs})) openCase(hs,'start',false); else if(hs==='pq') openPQ(); else if(hs==='mock') openMock(); else if(hs.indexOf('mock-')===0) openMock(hs.slice(5)); else landing();
+  window.addEventListener('hashchange',function(){ var x=(location.hash||'').replace('#',''); if(x==='pq'){ openPQ(); return; } if(x==='mock'){ openMock(); return; } if(x.indexOf('mock-')===0){ openMock(x.slice(5)); return; } if(x==='guide'){ openGuide('write',false); return; } if(x.indexOf('dis-')===0 && disById(x.slice(4))){ openDisease(x.slice(4),'over',false); return; } if(x && CASES.some(function(c){return c.id===x})) openCase(x,'start',false); });
 })();
 </script>
 <script>if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>

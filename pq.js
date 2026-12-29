@@ -545,15 +545,26 @@ function rrPdf(){
 function vLists(){
   var k=ST.lk, title={flag:'Flagged questions',save:'Saved questions',note:'My notes',wrong:'My mistakes'}[k]||'Questions';
   var rows=data().filter(function(q){ return k==='flag'?S.f[q.id]:k==='save'?S.s[q.id]:k==='note'?S.n[q.id]:(S.a[q.id]&&!S.a[q.id].ok); });
+  rows.sort(function(a,b){ return (a.p-b.p)||String(a.s).localeCompare(String(b.s))||String(a.t).localeCompare(String(b.t)); });
   var h='<div class="pq">'+backBtn('Question bank',function(){},'pqBack')+'<h2>'+title+'</h2>';
   if(!rows.length) h+='<p class="empty">Nothing here yet.</p>';
-  else h+='<button class="go" id="pqGo">Practise these ('+rows.length+')</button>'+rows.map(function(q,ix){ return '<button class="lrow" data-ix="'+ix+'"><i>'+(ix+1)+'</i><span>'+esc(q.st.length>150?q.st.slice(0,150)+'…':q.st)+(k==='note'?'<br><em>'+esc((S.n[q.id]||'').slice(0,160))+'</em>':'')+'</span></button>'; }).join('');
+  else{
+    var grp=[], gi={}; rows.forEach(function(q,ix){ var key=q.p+'|'+q.s; if(!(key in gi)){ gi[key]=grp.length; grp.push({p:q.p,s:q.s,ix:[]}); } grp[gi[key]].ix.push(ix); });
+    h+='<p class="gnote">Medicine · '+rows.length+' question'+(rows.length===1?'':'s')+', grouped by paper and system. Tap a system to practise only those.</p><button class="go" id="pqGo">Practise all ('+rows.length+')</button>';
+    grp.forEach(function(g,gx){
+      h+='<div class="ghd"><div><small>'+esc((GROUPS[g.p]||{n:'Paper '+g.p}).n)+'</small><b>'+esc(g.s)+'</b></div><button class="gbtn" data-g="'+gx+'">Practise '+g.ix.length+'</button></div>';
+      g.ix.forEach(function(ix){ var q=rows[ix]; h+='<button class="lrow" data-ix="'+ix+'"><i>'+(ix+1)+'</i><span>'+esc(q.st.length>150?q.st.slice(0,150)+'…':q.st)+(k==='note'?'<br><em>'+esc((S.n[q.id]||'').slice(0,160))+'</em>':'')+'</span></button>'; });
+    });
+    window.__pqGrp=grp;
+  }
   h+='</div>'; root.innerHTML=h;
   root.querySelector('#pqBack').onclick=function(){ ST.view='home'; render(); };
   var go=root.querySelector('#pqGo'); if(go) go.onclick=function(){ startSession(rows,'list'); };
+  [].forEach.call(root.querySelectorAll('.gbtn'),function(b){ b.onclick=function(){ var g=window.__pqGrp[+b.getAttribute('data-g')]; startSession(g.ix.map(function(ix){ return rows[ix]; }),'list'); }; });
   [].forEach.call(root.querySelectorAll('.lrow'),function(b){ b.onclick=function(){ startSession(rows.slice(+b.getAttribute('data-ix')).concat(rows.slice(0,+b.getAttribute('data-ix'))),'list'); }; });
 }
 
+(function(){ var st=document.createElement('style'); st.textContent='.pq .gnote{color:var(--muted);font-size:14px;margin:0 0 10px}.pq .ghd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 4px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)}.pq .ghd small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}.pq .ghd b{font-family:var(--f-head);font-size:16px;color:var(--ink)}.pq .gbtn{border:0;border-radius:10px;padding:8px 12px;background:var(--accent);color:#fff;font:700 13px var(--f-body);cursor:pointer;white-space:nowrap}'; document.head.appendChild(st); })();
 window.PQApp={
   open:function(container,exit){ root=container; ORIG=document.documentElement.getAttribute('data-theme'); onExit=function(){ stopTick(); if(ORIG===null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',ORIG); exit(); }; applySet(); ST.view='home'; ST.g=0; stopTick(); render(); },
   rerender:function(){ render(); },
