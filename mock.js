@@ -55,7 +55,7 @@ function drawSubjects(){
 function drawSubject(s){
   view='subject'; curS=s; crumb(); document.title=s.n+' Mock Tests · Medixella'; setHash('mock-'+s.id); window.scrollTo(0,0);
   host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; All subjects</button><h2>'+esc(s.n)+'</h2><p class="lead">'+esc(s.sub)+'</p><div class="mkl">'+
-   s.mocks.map(function(m,i){ return '<button class="mkc" data-i="'+i+'"><div><b>'+esc(m.t)+'</b><span>'+m.q+' questions · '+(m.m/60)+' hours · '+esc(m.d)+'</span></div><em>Open &rsaquo;</em></button>'; }).join('')+'</div></div>';
+   s.mocks.map(function(m,i){ return '<button class="mkc" data-i="'+i+'"><div><b>'+esc(m.t)+'</b><span>'+m.q+' questions · '+'you choose the time · '+esc(m.d)+'</span></div><em>Open &rsaquo;</em></button>'; }).join('')+'</div></div>';
   document.getElementById('mkBack').addEventListener('click',drawSubjects);
   [].forEach.call(host.querySelectorAll('.mkc'),function(b){ b.addEventListener('click',function(){ runMock(s,s.mocks[+b.getAttribute('data-i')]); }); });
 }
