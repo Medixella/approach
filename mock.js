@@ -4,7 +4,9 @@
 'use strict';
 var SUBJECTS=[
  {id:'medicine',n:'Medicine',sub:'Paper 1 and Paper 2 style mocks',mocks:[
-   {t:'Medicine I · Mock 01',d:'21LM practice series',q:100,m:120,f:'mock/medicine-1-mock-01.html',j:'mock/medicine-1-mock-01.json',k:'medixella.21lm.m1.01.v1'}]},
+   {t:'Medicine I · Mock 01',d:'Predicted paper · core topics and past-paper patterns',q:100,m:120,f:'mock/medicine-1-mock-01.html',j:'mock/medicine-1-mock-01.json',k:'medixella.21lm.m1.01.v1'},
+   {t:'Medicine I · Mock 02',d:'Alternative angles · new decisions in familiar cases',q:100,m:120,f:'mock/medicine-1-mock-02.html',j:'mock/medicine-1-mock-02.json',k:'medixella.21lm.m1.02.v1'},
+   {t:'Medicine I · Mock 03',d:'Final challenge · close differentials and lab results',q:100,m:120,f:'mock/medicine-1-mock-03.html',j:'mock/medicine-1-mock-03.json',k:'medixella.21lm.m1.03.v1'}]},
  {id:'surgery',n:'Surgery',sub:'Mocks will be added here',mocks:[]},
  {id:'paediatrics',n:'Paediatrics',sub:'Mocks will be added here',mocks:[]},
  {id:'obstetrics',n:'Obstetrics',sub:'Mocks will be added here',mocks:[]},
