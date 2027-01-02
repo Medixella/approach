@@ -43,31 +43,61 @@ function loadData(cb){
   var todo=allMocks().filter(function(x){ return x.m.j&&!DATA[x.m.j]; }); if(!todo.length) return cb();
   var n=todo.length; todo.forEach(function(x){ fetch(x.m.j).then(function(r){ return r.json(); }).then(function(d){ DATA[x.m.j]=d; }).catch(function(){}).then(function(){ if(--n===0) cb(); }); });
 }
-function flaggedOf(sub){ /* [{m,q,sys}] for one subject */
-  var r=[]; sub.mocks.forEach(function(m){ var d=DATA[m.j]; if(!d) return; var f=FS[m.k]||{}; Object.keys(f).forEach(function(i){ var q=d.q[+i]; if(q) r.push({m:m,q:q,sys:d.sys[q.s]||'Other'}); }); });
+function flaggedOf(sub){ /* [{m,q,sys}] for one subject: flagged or favourite, whichever list is open */
+  var r=[], all=kind==='fav'?favs():FS; sub.mocks.forEach(function(m){ var d=DATA[m.j]; if(!d) return; var f=all[m.k]||{}; Object.keys(f).forEach(function(i){ var q=d.q[+i]; if(q) r.push({m:m,q:q,sys:d.sys[q.s]||'Other'}); }); });
   return r;
 }
 function flagCount(){ var n=0; Object.keys(FS).forEach(function(k){ n+=Object.keys(FS[k]).length; }); return n; }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function find(id){ for(var i=0;i<SUBJECTS.length;i++) if(SUBJECTS[i].id===id) return SUBJECTS[i]; return null; }
 function total(){  var n=0; SUBJECTS.forEach(function(s){ n+=s.mocks.length; }); return n; }
-var CSS='.mk{max-width:760px;margin:0 auto}.mk h2{font-family:var(--f-head);font-size:26px;margin:6px 0 4px}.mk .lead{color:var(--muted);margin:0 0 16px}'+
- '.mkb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 14px;font:600 14px var(--f-body);cursor:pointer;margin-bottom:14px}'+
- '.mkl{display:grid;gap:12px}.mkc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:18px;cursor:pointer;font-family:var(--f-body)}'+
- '.mkc b{font-family:var(--f-head);font-size:19px;display:block}.mkc span{display:block;font-size:13.5px;color:var(--muted);margin-top:3px}.mkc em{font-style:normal;font-weight:700;font-size:13px;color:var(--accent);white-space:nowrap}'+
- '.mkc.og{border-color:var(--accent);background:var(--accent-soft)}.mkc.og em{color:var(--accent)}.mkq .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mkq .go{border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;font:700 14px var(--f-body);cursor:pointer}.mkq .pg{height:7px;border-radius:7px;background:var(--line);margin:8px 0;overflow:hidden}.mkq .pg i{display:block;height:100%;background:var(--accent)}.mkc.fl{border-color:var(--amber);background:var(--amber-soft)}.mkc.fl em{color:var(--amber)}.mkq{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px;margin:10px 0}.mkq small{color:var(--muted);font-weight:700;font-size:12px}.mkq p{margin:6px 0 8px;line-height:1.5}.mkq .a{background:var(--green-soft);border-radius:10px;padding:8px 10px;font-weight:600;margin:6px 0}.mkq details{margin-top:6px}.mkq summary{cursor:pointer;font-weight:700;color:var(--accent)}.mkq .w{font-size:13.5px;margin:6px 0;color:var(--muted)}.mkq .rm{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 12px;font:600 13px var(--f-body);cursor:pointer;margin-top:8px}.mkc.off{opacity:.62;cursor:default}.mkc.off em{color:var(--muted)}.mkc:not(.off):hover{border-color:var(--accent)}'+
- '.mkf{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}.mkf .bar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--navy);color:var(--on-navy)}'+
- '.mkf .bar button{border:0;border-radius:10px;padding:8px 12px;font:600 14px var(--f-body);background:rgba(255,255,255,.14);color:inherit;cursor:pointer}.mkf .bar span{font-weight:600;font-size:14px}.mkf iframe{flex:1;border:0;width:100%;background:#fff}';
+/* Qbank colours and shapes, so the mock section matches the Medixella Qbank */
+var CSS=[
+'body.mk-on{background:linear-gradient(180deg,#F4F1EA 0%,#F9F7F2 40%)}',
+'.mk,.mkf{--navy:#0F2A3F;--navy-2:#153B57;--teal:#0F6E56;--teal-l:#E1F5EE;--card:#fff;--ink:#16241F;--soft:#5B6B66;--line:#DDE3DD;--gold:#C9A24B;--gold-l:#FAF1DB;--danger:#A32D2D;--danger-l:#FCEBEB;--paper:#F7F5F0;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}',
+'html[data-theme=dark] body.mk-on{background:#0b1620}',
+'html[data-theme=dark] .mk,html[data-theme=dark] .mkf{--paper:#0b1620;--card:#13222f;--ink:#e6edf0;--soft:#9fb0b8;--line:#243645;--teal-l:#12342d;--gold-l:#2c2616;--danger-l:#3d1c1c}',
+'.mk{max-width:720px;margin:0 auto;color:var(--ink);padding-bottom:30px}',
+'.mk h2{font:700 21px var(--serif);margin:6px 0 4px;color:var(--ink)}.mk .lead{color:var(--soft);font-size:13.5px;margin:0 0 16px;line-height:1.55}',
+'.mk h3{font:700 13px var(--serif);text-transform:uppercase;letter-spacing:.9px;color:var(--ink);display:flex;align-items:center;gap:10px;margin:20px 0 10px}.mk h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}',
+'.mkb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:8px 14px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;margin-bottom:12px}',
+'.mkl{display:grid;gap:12px}.mkc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:16px 14px;cursor:pointer;font-family:inherit;box-shadow:0 4px 14px -8px rgba(15,42,63,.28)}',
+'.mkc:active{transform:scale(.98)}.mkc b{font-size:15.5px;display:block}.mkc span{display:block;font-size:12.5px;color:var(--soft);margin-top:3px}.mkc em{font-style:normal;font-weight:700;font-size:13px;color:var(--teal);white-space:nowrap}.mkc.off{opacity:.55}',
+'html[data-theme=dark] .mkc em{color:#5eead4}',
+'.mkc.og{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;border-color:transparent}.mkc.og span{color:#cfe0e6}.mkc.og em,html[data-theme=dark] .mkc.og em{color:#E8CB86}',
+'.mkc.fl,.mkc.fv{border-color:var(--gold);background:var(--gold-l)}',
+'.mkq{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;margin:10px 0}.mkq small{color:var(--soft);font-weight:700;font-size:11.5px}.mkq p{margin:6px 0 8px;line-height:1.55;font-size:14.5px}',
+'.mkq .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mkq .go{border:0;border-radius:8px;padding:10px 16px;background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer}',
+'.mkq .pg{height:7px;border-radius:7px;background:var(--line);margin:8px 0;overflow:hidden}.mkq .pg i{display:block;height:100%;background:var(--teal)}',
+'.mkq .rm{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:20px;padding:6px 12px;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer;margin-top:8px}.mkq .bt .rm{margin-top:0}',
+'.mkq details{margin-top:6px}.mkq summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--teal)}html[data-theme=dark] .mkq summary{color:#5eead4}',
+'.mkq h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);margin:12px 0 6px}',
+'.mkq .a{background:var(--teal-l);border-radius:8px;padding:9px 11px;font-weight:700;font-size:13.5px;margin-top:8px}.mkq .w{font-size:13.5px;line-height:1.55;margin:6px 0}.mkq .w.x{border:1px solid var(--line);border-radius:8px;padding:8px 10px}',
+'.mkf{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column}.mkf .bar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--navy);color:#fff}.mkf .bar[hidden]{display:none}',
+'.mkf .bar button{border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:600;font-size:14px;background:rgba(255,255,255,.14);color:inherit;cursor:pointer}.mkf .bar span{font-weight:600;font-size:14px}.mkf iframe{flex:1;border:0;width:100%;background:var(--paper)}'
+].join('');
+/* while the mock section is on screen it follows the Day / Night chosen on a question; the app's own theme comes back on leaving */
+var ORIG, watching=null;
+function applyTheme(){ var t=''; try{ t=(JSON.parse(localStorage.getItem('mxq-mock-set')||'{}')||{}).theme||''; }catch(e){}
+  if(ORIG===undefined) ORIG=document.documentElement.getAttribute('data-theme'); document.body.classList.add('mk-on'); document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light'); }
+function watch(){ applyTheme(); if(watching) return; watching=new MutationObserver(function(){ if(host.querySelector('.mk')) return; watching.disconnect(); watching=null; document.body.classList.remove('mk-on');
+  if(ORIG===null) document.documentElement.removeAttribute('data-theme'); else if(ORIG!==undefined) document.documentElement.setAttribute('data-theme',ORIG); ORIG=undefined; }); watching.observe(host,{childList:true}); }
+var FVK='mxq-mock-fav';
+function favs(){ try{ var f=JSON.parse(localStorage.getItem(FVK)||'{}'); return f&&typeof f==='object'?f:{}; }catch(e){ return {}; } }
+function favCount(){ var f=favs(), n=0; Object.keys(f).forEach(function(k){ n+=Object.keys(f[k]).length; }); return n; }
+var KIND={flag:{h:'&#9873; Flagged questions',one:'flagged',none:'Nothing flagged yet',how:'Flag a question inside any mock and it appears here.',rm:'Remove flag',title:'Flagged questions'},
+  fav:{h:'&#9829; Favourites',one:'favourite',none:'No favourites yet',how:'Tap the heart on a question inside any mock and it appears here.',rm:'Remove from favourites',title:'Favourites'}}, kind='flag';
 function css(){ if(document.getElementById('mkcss')) return; var s=document.createElement('style'); s.id='mkcss'; s.textContent=CSS; document.head.appendChild(s); }
 function setHash(h){ try{ history.replaceState(null,'',location.pathname+location.search+(h?'#'+h:'')); }catch(e){} }
-function crumb(){ var t=document.getElementById('sub'); if(t) t.textContent=view==='subjects'?'LUMHS Mock Tests':view==='flag'?'Flagged questions':view==='ongoing'?'Ongoing blocks':(curS?curS.n+' · Mock Tests':'LUMHS Mock Tests'); }
+function crumb(){ var t=document.getElementById('sub'); if(t) t.textContent=view==='subjects'?'LUMHS Mock Tests':view==='flag'?KIND[kind].title:view==='ongoing'?'Ongoing blocks':(curS?curS.n+' · Mock Tests':'LUMHS Mock Tests'); }
 function drawSubjects(){
   view='subjects'; curS=null; crumb(); document.title='LUMHS Mock Tests · Medixella'; setHash('mock'); window.scrollTo(0,0);
   host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; Menu</button><h2>LUMHS Mock Tests</h2><p class="lead">Choose a subject. Each mock is a full timed paper, like the real exam.</p><div class="mkl">'+
    SUBJECTS.map(function(s){ var n=s.mocks.length; return '<button class="mkc'+(n?'':' off')+'" data-s="'+s.id+'"><div><b>'+esc(s.n)+'</b><span>'+esc(s.sub)+'</span></div><em>'+(n?n+(n===1?' mock':' mocks')+' &rsaquo;':'Coming soon')+'</em></button>'; }).join('')+'</div></div>';
-  syncFlags(); var fc=flagCount(), l=host.querySelector('.mkl'), on=listAttempts(true).filter(function(a){ return !a.S.end; }).length;
-  l.insertAdjacentHTML('afterbegin','<button class="mkc og" id="mkOg"><div><b>&#9654; Ongoing blocks</b><span>Mocks you started and paused. Resume where you stopped.</span></div><em>'+on+' &rsaquo;</em></button><button class="mkc fl" id="mkFl"><div><b>&#9873; Flagged questions</b><span>Every question you flagged, by subject and system, to review again</span></div><em>'+fc+' &rsaquo;</em></button>');
-  document.getElementById('mkFl').addEventListener('click',drawFlagSubjects);
+  syncFlags(); var fc=flagCount(), l=host.querySelector('.mkl'), vc=favCount(), on=listAttempts(true).filter(function(a){ return !a.S.end; }).length;
+  l.insertAdjacentHTML('afterbegin','<button class="mkc og" id="mkOg"><div><b>&#9654; Ongoing blocks</b><span>Mocks you started and paused. Resume where you stopped.</span></div><em>'+on+' &rsaquo;</em></button><button class="mkc fl" id="mkFl"><div><b>&#9873; Flagged questions</b><span>Every question you flagged, by subject and system, to review again</span></div><em>'+fc+' &rsaquo;</em></button><button class="mkc fv" id="mkFv"><div><b>&#9829; Favourites</b><span>Every question you marked with a heart</span></div><em>'+vc+' &rsaquo;</em></button>');
+  document.getElementById('mkFl').addEventListener('click',function(){ kind='flag'; drawFlagSubjects(); });
+  document.getElementById('mkFv').addEventListener('click',function(){ kind='fav'; drawFlagSubjects(); });
   document.getElementById('mkOg').addEventListener('click',drawOngoing);
   document.getElementById('mkBack').addEventListener('click',function(){ if(backCb) backCb(); });
   [].forEach.call(host.querySelectorAll('.mkc[data-s]'),function(b){ b.addEventListener('click',function(){ var s=find(b.getAttribute('data-s')); if(s&&s.mocks.length) drawSubject(s); }); });
@@ -105,11 +135,11 @@ function drawOngoing(){
   bind('data-d',function(a){ delAttempt(a.m,a.id); drawOngoing(); },on); bind('data-x',function(a){ delAttempt(a.m,a.id); drawOngoing(); },dn);
 }
 function drawFlagSubjects(){
-  view='flag'; curS=null; curSys=null; crumb(); setHash('mock-flagged'); window.scrollTo(0,0); document.title='Flagged questions · Medixella';
+  var K=KIND[kind]; view='flag'; curS=null; curSys=null; crumb(); setHash('mock-flagged'); window.scrollTo(0,0); document.title=K.title+' · Medixella';
   syncFlags(); host.innerHTML='<div class="mk"><p class="lead">Loading…</p></div>';
   loadData(function(){
-    var tot=0, cards=SUBJECTS.map(function(s){ var n=flaggedOf(s).length; tot+=n; return '<button class="mkc'+(n?'':' off')+'" data-s="'+s.id+'"><div><b>'+esc(s.n)+'</b><span>'+(n?'Open by system':'Nothing flagged yet')+'</span></div><em>'+n+(n?' &rsaquo;':'')+'</em></button>'; }).join('');
-    host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; Mock tests</button><h2>&#9873; Flagged questions</h2><p class="lead">'+tot+' flagged. Choose a subject, then a system. Flag a question inside any mock and it appears here.</p><div class="mkl">'+cards+'</div></div>';
+    var tot=0, cards=SUBJECTS.map(function(s){ var n=flaggedOf(s).length; tot+=n; return '<button class="mkc'+(n?'':' off')+'" data-s="'+s.id+'"><div><b>'+esc(s.n)+'</b><span>'+(n?'Open by system':K.none)+'</span></div><em>'+n+(n?' &rsaquo;':'')+'</em></button>'; }).join('');
+    host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; Mock tests</button><h2>'+K.h+'</h2><p class="lead">'+tot+' saved. Choose a subject, then a system. '+K.how+'</p><div class="mkl">'+cards+'</div></div>';
     document.getElementById('mkBack').addEventListener('click',drawSubjects);
     [].forEach.call(host.querySelectorAll('.mkc'),function(b){ b.addEventListener('click',function(){ var s=find(b.getAttribute('data-s')); if(s&&flaggedOf(s).length) drawFlagSystems(s); }); });
   });
@@ -118,7 +148,7 @@ function drawFlagSystems(s){
   view='flagsub'; curS=s; curSys=null; crumb(); setHash('mock-flagged'); window.scrollTo(0,0);
   var list=flaggedOf(s), by={}; list.forEach(function(x){ by[x.sys]=(by[x.sys]||0)+1; });
   var names=Object.keys(by).sort(function(a,b){ return by[b]-by[a]; });
-  host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; All subjects</button><h2>'+esc(s.n)+' · flagged</h2><p class="lead">'+list.length+' flagged, grouped by system.</p><div class="mkl">'+
+  host.innerHTML='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; All subjects</button><h2>'+esc(s.n)+' · '+KIND[kind].one+'</h2><p class="lead">'+list.length+' saved, grouped by system.</p><div class="mkl">'+
    '<button class="mkc fl" data-y="*"><div><b>All '+esc(s.n)+'</b><span>'+names.length+' system'+(names.length===1?'':'s')+'</span></div><em>'+list.length+' &rsaquo;</em></button>'+
    names.map(function(n){ return '<button class="mkc" data-y="'+esc(n)+'"><div><b>'+esc(n)+'</b></div><em>'+by[n]+' &rsaquo;</em></button>'; }).join('')+'</div></div>';
   document.getElementById('mkBack').addEventListener('click',drawFlagSubjects);
@@ -127,33 +157,41 @@ function drawFlagSystems(s){
 function drawFlagList(s,sy){
   view='flaglist'; curS=s; curSys=sy; crumb(); window.scrollTo(0,0);
   var L='ABCDE', list=flaggedOf(s).filter(function(x){ return sy==='*'||x.sys===sy; }).sort(function(a,b){ return a.sys.localeCompare(b.sys)||a.q.i-b.q.i; }), last='';
-  var h='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; Systems</button><h2>'+esc(s.n)+(sy==='*'?'':' · '+esc(sy))+'</h2><p class="lead">'+list.length+' flagged question'+(list.length===1?'':'s')+'. Tap "Answer and explanation" to check.</p>';
-  if(!list.length) h+='<p class="lead">No flagged questions left here.</p>';
+  var h='<div class="mk"><button class="mkb" id="mkBack">&lsaquo; Systems</button><h2>'+esc(s.n)+(sy==='*'?'':' · '+esc(sy))+'</h2><p class="lead">'+list.length+' '+KIND[kind].one+' question'+(list.length===1?'':'s')+'. Tap "Answer and explanation" to check.</p>';
+  if(!list.length) h+='<p class="lead">No questions left here.</p>';
   list.forEach(function(x,n){
     if(sy==='*'&&x.sys!==last){ last=x.sys; h+='<h3 style="margin:18px 0 0;font-family:var(--f-head)">'+esc(x.sys)+'</h3>'; }
     var q=x.q; h+='<div class="mkq"><small>'+esc(x.m.t)+' · Question '+(q.i+1)+' · '+esc(q.t)+'</small><p>'+q.st+'</p>'+
-     '<details><summary>Answer and explanation</summary><div class="a">'+L[q.k]+'. '+q.o[q.k][0]+'</div><div class="w">'+q.o[q.k][1]+'</div>'+
-     q.o.map(function(o,j){ return j===q.k?'':'<div class="w"><b>'+L[j]+'. '+o[0]+'</b> — '+o[1]+'</div>'; }).join('')+
-     (q.tr?'<div class="w"><b>Trap and memory cue:</b> '+q.tr+'</div>':'')+'</details>'+
-     '<button class="rm" data-k="'+esc(x.m.k)+'" data-i="'+q.i+'">Remove flag</button></div>';
+     '<details><summary>Answer and explanation</summary><div class="a">Answer: '+L[q.k]+'. '+q.o[q.k][0]+'</div><h4>Why this is correct</h4><div class="w">'+q.o[q.k][1]+'</div><h4>Why the others are wrong</h4>'+
+     q.o.map(function(o,j){ return j===q.k?'':'<div class="w x"><b>'+L[j]+'. '+o[0]+'</b><br>'+o[1]+'</div>'; }).join('')+
+     (q.tr?'<h4>Take-home pearl</h4><div class="w">'+q.tr+'</div>':'')+'</details>'+
+     '<button class="rm" data-k="'+esc(x.m.k)+'" data-i="'+q.i+'">'+KIND[kind].rm+'</button></div>';
   });
   host.innerHTML=h+'</div>';
   document.getElementById('mkBack').addEventListener('click',function(){ drawFlagSystems(s); });
   [].forEach.call(host.querySelectorAll('.rm'),function(b){ b.addEventListener('click',function(){ var k=b.getAttribute('data-k'), i=b.getAttribute('data-i');
-    delete (FS[k]||{})[i]; saveFS();
-    try{ var v=JSON.parse(localStorage.getItem(k)||'null'); if(v&&v.S&&v.S.f&&v.S.f[i]){ v.S.f[i]=false; localStorage.setItem(k,JSON.stringify(v)); } }catch(e){}
+    if(kind==='fav'){ var all=favs(); delete (all[k]||{})[i]; try{ localStorage.setItem(FVK,JSON.stringify(all)); }catch(e){} }
+    else { delete (FS[k]||{})[i]; saveFS();
+    /* also clear it inside every saved attempt of that mock */
+    allMocks().forEach(function(y){ if(y.m.k!==k) return; attemptsOf(y.m).forEach(function(id){ var key=akey(y.m,id);
+    try{ var v=JSON.parse(localStorage.getItem(key)||'null'); if(v&&v.S&&v.S.f&&v.S.f[i]){ v.S.f[i]=false; localStorage.setItem(key,JSON.stringify(v)); } }catch(e){} if(FA[key]) delete FA[key][i]; }); }); saveAT(); }
     if(flaggedOf(s).length) drawFlagList(s,sy); else drawFlagSubjects(); }); });
 }
+var closeFrame=null;
 function runMock(s,m,id){
   var o=document.createElement('div'); o.className='mkf';
   o.innerHTML='<div class="bar"><button id="mkX">&lsaquo; Back</button><span>'+esc(m.t)+'</span></div><iframe title="'+esc(m.t)+'" src="'+esc(m.f+(id?'?a='+id:''))+'"></iframe>';
-  document.body.appendChild(o);
+  document.body.appendChild(o); var oldO=document.body.style.overflow; document.body.style.overflow='hidden';
   if(poll) clearInterval(poll); poll=setInterval(syncFlags,3000);
-  document.getElementById('mkX').addEventListener('click',function(){ clearInterval(poll); poll=null; syncFlags(); o.remove(); listAttempts(true); if(view==='subjects') drawSubjects(); });
+  closeFrame=function(){ closeFrame=null; clearInterval(poll); poll=null; syncFlags(); o.remove(); document.body.style.overflow=oldO; listAttempts(true); applyTheme(); window.MockApp.rerender(); };
+  document.getElementById('mkX').addEventListener('click',closeFrame);
 }
 window.MockApp={
   count:function(){ return total(); },
-  open:function(app,back,sid){ host=app; backCb=back; css(); if(sid==='flagged'){ drawFlagSubjects(); return; } if(sid==='ongoing'){ drawOngoing(); return; } var s=sid&&find(sid); if(s&&s.mocks.length) drawSubject(s); else drawSubjects(); },
+  /* called by the question screen inside the frame: it has its own back button, so the extra bar is hidden */
+  ready:function(){ var b=document.querySelector('.mkf .bar'); if(b) b.hidden=true; },
+  close:function(){ if(closeFrame) closeFrame(); },
+  open:function(app,back,sid){ host=app; backCb=back; css(); watch(); if(sid==='flagged'){ kind='flag'; drawFlagSubjects(); return; } if(sid==='ongoing'){ drawOngoing(); return; } var s=sid&&find(sid); if(s&&s.mocks.length) drawSubject(s); else drawSubjects(); },
   rerender:function(){ if(!host) return; if(view==='subject'&&curS) drawSubject(curS); else if(view==='ongoing') drawOngoing(); else if(view==='flag') drawFlagSubjects(); else if(view==='flagsub'&&curS) drawFlagSystems(curS); else if(view==='flaglist'&&curS) drawFlagList(curS,curSys); else drawSubjects(); }
 };
 })();
